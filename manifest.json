@@ -3,17 +3,18 @@
   "name": "PromptLeak Guard",
   "version": "1.0.0",
   "description": "Detects and prevents sensitive data leakage in real time while typing into AI tools.",
+  "permissions": ["storage"],
   "icons": {
     "16": "Leak0.png",
     "48": "Leak0.png",
     "128": "Leak0.png"
   },
+  "host_permissions": ["<all_urls>"],
   "action": {
     "default_title": "PromptLeak Guard",
-    "default_icon": "Leak0.png"
+    "default_icon": "Leak0.png",
+    "default_popup": "popup.html"
   },
-  "permissions": [],
-  "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

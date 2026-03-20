@@ -43,6 +43,49 @@ const CONFIG = {
   }
 };
 
+// Enable/disable state (controlled by popup).
+let extensionEnabled = true;
+const TOGGLE_KEY = 'plgEnabled';
+
+function initExtensionEnabled() {
+  return new Promise((resolve) => {
+    try {
+      chrome.storage.local.get([TOGGLE_KEY], (res) => {
+        extensionEnabled = !(res && typeof res[TOGGLE_KEY] === 'boolean') ? true : res[TOGGLE_KEY];
+        resolve(extensionEnabled);
+      });
+    } catch {
+      extensionEnabled = true;
+      resolve(extensionEnabled);
+    }
+  });
+}
+
+function startEnabledListener() {
+  try {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local') return;
+      if (!changes || !changes[TOGGLE_KEY]) return;
+      extensionEnabled = !!changes[TOGGLE_KEY].newValue;
+      if (!extensionEnabled) {
+        // When disabled, hide UI and unblock send.
+        hideAlertUI();
+        currentAction = 'NONE';
+        currentRisk = 0;
+        currentSeverity = 'LOW';
+        applyChatGPTBlocking();
+        fixState.maskedApplied = false;
+        fixState.sendAttempted = false;
+        fixState.originalByEl.clear();
+      } else {
+        applyChatGPTBlocking();
+      }
+    });
+  } catch {
+    // ignore
+  }
+}
+
 // Sensitive variable names / keywords (case-insensitive)
 const SECRET_VAR_KEYWORDS = [
   'secret',
@@ -630,6 +673,7 @@ function getLocalSendTargets() {
 }
 
 function applyChatGPTBlocking() {
+  if (!extensionEnabled) return;
   // Only manage controls when we're on a likely AI page, OR we can clearly
   // find nearby send controls around the active input.
   const localBroadTargets = getLocalSendControlsBroad();
@@ -1129,6 +1173,7 @@ function signatureFromAnalysis({ risk, severity, action, findings }) {
 }
 
 function scheduleAnalyzeForEvent(target) {
+  if (!extensionEnabled) return;
   const el = getClosestEditableTarget(target);
   if (!el) return;
 
@@ -1164,6 +1209,7 @@ function attachGlobalListeners() {
   document.addEventListener(
     'input',
     (ev) => {
+      if (!extensionEnabled) return;
       const target = ev.target;
       if (!target) return;
       const el = getClosestEditableTarget(target);
@@ -1188,6 +1234,7 @@ function attachGlobalListeners() {
   document.addEventListener(
     'paste',
     (ev) => {
+      if (!extensionEnabled) return;
       const target = ev.target;
       if (!target) return;
       const el = getClosestEditableTarget(target);
@@ -1209,6 +1256,7 @@ function attachGlobalListeners() {
   document.addEventListener(
     'submit',
     (ev) => {
+      if (!extensionEnabled) return;
       if (!isLikelyAIToolPage()) return;
       if (currentAction !== 'BLOCK') return;
       // Don't interfere with our own UI.
@@ -1229,6 +1277,7 @@ function attachGlobalListeners() {
   document.addEventListener(
     'keyup',
     (ev) => {
+      if (!extensionEnabled) return;
       const target = ev.target;
       if (!target) return;
       const el = getClosestEditableTarget(target) || getClosestEditableTarget(document.activeElement);
@@ -1260,12 +1309,31 @@ function startMutationObserverForAI() {
   DEBUG && console.debug('[PLG] content.js init');
 
   createAlertUIIfMissing();
-  addChatGPTGlobalInterceptors();
-  attachGlobalListeners();
-  startMutationObserverForAI();
 
-  // Hide initial UI until we detect something.
-  const el = document.getElementById('plg-alert');
-  if (el) el.style.display = 'none';
+  initExtensionEnabled()
+    .then((enabled) => {
+      // Always start listeners, but gating via `extensionEnabled` will prevent scanning/blocking.
+      addChatGPTGlobalInterceptors();
+      attachGlobalListeners();
+      startEnabledListener();
+      startMutationObserverForAI();
+
+      // Hide initial UI until we detect something.
+      const el = document.getElementById('plg-alert');
+      if (el) el.style.display = 'none';
+
+      if (!enabled) {
+        hideAlertUI();
+        currentAction = 'NONE';
+        currentRisk = 0;
+        currentSeverity = 'LOW';
+      }
+    })
+    .catch(() => {
+      addChatGPTGlobalInterceptors();
+      attachGlobalListeners();
+      startEnabledListener();
+      startMutationObserverForAI();
+    });
 })();
 

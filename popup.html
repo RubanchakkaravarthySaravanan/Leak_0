@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        margin: 0;
+        padding: 10px 12px;
+        font-family: Arial, sans-serif;
+        font-size: 13px;
+        color: #111827;
+        width: 240px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .title {
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      button {
+        width: 100%;
+        margin-top: 10px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(17, 24, 39, 0.2);
+        background: rgba(17, 24, 39, 0.04);
+        cursor: pointer;
+        font-weight: 650;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .small {
+        margin-top: 8px;
+        line-height: 1.2;
+        opacity: 0.75;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="title">PromptLeak Guard</div>
+    <div class="row">
+      <div>Enable scanning/blocking</div>
+      <input id="toggle" type="checkbox" />
+    </div>
+    <button id="saveBtn" type="button">Save</button>
+    <div class="small">When disabled, the extension will not block or mask.</div>
+    <script src="popup.js"></script>
+  </body>
+</html>
+
