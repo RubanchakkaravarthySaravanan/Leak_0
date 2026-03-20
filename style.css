@@ -1,0 +1,236 @@
+/* PromptLeak Guard UI + input highlighting (content script injected). */
+
+:root {
+  --plg-low: #22c55e;
+  --plg-medium: #f59e0b;
+  --plg-high: #f97316;
+  --plg-critical: #ef4444;
+  --plg-bg: #8bf0f3;
+  --plg-text: #121212;
+  --plg-border: rgba(255, 255, 255, 0.12);
+}
+
+.plg-alert {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647; /* stay above page content */
+  max-width: min(520px, calc(100vw - 32px));
+  background: var(--plg-bg);
+  color: var(--plg-text);
+  border: 1px solid var(--plg-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  padding: 12px 14px;
+
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  /* Allow interactions with the internal "Fix" button without blocking the whole page. */
+  pointer-events: auto;
+}
+
+/* Alert theme (border emphasis) by severity category */
+.plg-alert.plg--low {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+.plg-alert.plg--medium {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+.plg-alert.plg--high {
+  border-color: rgba(249, 115, 22, 0.55);
+}
+.plg-alert.plg--critical {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+/* Make most of the alert non-interactive to avoid stealing clicks. */
+.plg-alert .plg-title,
+.plg-alert .plg-message,
+.plg-alert .plg-score,
+.plg-alert .plg-findings {
+  pointer-events: none;
+}
+
+.plg-alert.plg--show {
+  opacity: 1;
+  transform: translateY(0px);
+}
+
+.plg-alert.plg--fade-out {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.plg-alert .plg-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 13.5px;
+  margin-bottom: 8px;
+}
+
+.plg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--plg-low);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.15);
+}
+
+.plg-alert.plg--safe .plg-dot,
+.plg-alert.plg--low .plg-dot {
+  background: var(--plg-low);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.15);
+}
+.plg-alert.plg--warning .plg-dot,
+.plg-alert.plg--medium .plg-dot {
+  background: var(--plg-medium);
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.18);
+}
+.plg-alert.plg--danger .plg-dot,
+.plg-alert.plg--critical .plg-dot {
+  background: var(--plg-critical);
+  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18);
+}
+
+.plg-alert .plg-score {
+  font-weight: 700;
+}
+
+.plg-alert .plg-message {
+  font-size: 12.5px;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.plg-alert .plg-findings {
+  font-size: 12.25px;
+  line-height: 1.35;
+  margin: 0;
+  padding-left: 18px;
+  max-height: 170px;
+  overflow: auto;
+}
+
+.plg-alert .plg-findings li {
+  margin: 4px 0;
+}
+
+/* Input highlighting */
+.plg-risk-field {
+  outline: 2px solid rgba(239, 68, 68, 0.9) !important;
+  outline-offset: 2px;
+}
+
+.plg-risk-field.plg-risk--low {
+  outline: 2px solid rgba(34, 197, 94, 0.95) !important;
+}
+
+.plg-risk-field.plg-risk--medium {
+  outline: 2px solid rgba(245, 158, 11, 0.95) !important;
+}
+
+.plg-risk-field.plg-risk--high {
+  outline: 2px solid rgba(249, 115, 22, 0.95) !important;
+}
+
+.plg-risk-field.plg-risk--critical {
+  outline: 2px solid rgba(239, 68, 68, 0.95) !important;
+}
+
+/* Alert severity dot colors */
+.plg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--plg-low);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.15);
+}
+
+.plg-alert.plg--low .plg-dot {
+  background: var(--plg-low);
+  box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.15);
+}
+
+.plg-alert.plg--medium .plg-dot {
+  background: var(--plg-medium);
+  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.18);
+}
+
+.plg-alert.plg--high .plg-dot {
+  background: var(--plg-high);
+  box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.18);
+}
+
+.plg-alert.plg--critical .plg-dot {
+  background: var(--plg-critical);
+  box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18);
+}
+
+/* Action button (Fix / Fix & Send) */
+.plg-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.plg-fix-btn {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(67, 66, 110, 0.404);
+  color: var(--plg-text);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 650;
+  margin-right: 10px;
+
+  cursor: pointer;
+}
+
+.plg-fix-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.plg-fix-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.plg-cancel-btn {
+  pointer-events: auto;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(67, 66, 110, 0.404);
+  color: var(--plg-text);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  margin-right: 8px;
+}
+
+.plg-cancel-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.plg-cancel-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ChatGPT send button hint styles */
+.plg-send-blocked {
+  box-shadow: none !important;
+}
+
+.plg-send-warning {
+  outline: 2px solid rgba(249, 115, 22, 0.55) !important;
+  outline-offset: 2px;
+}
+
